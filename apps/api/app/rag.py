@@ -1,6 +1,7 @@
 """Naive but honest retrieval: keyword overlap scoring with citations.
 Phase 2 swaps this for vector search — API stays identical.
 """
+import math
 import re
 
 _WORD = re.compile(r"[a-z0-9]+")
@@ -21,12 +22,21 @@ def chunk_text(text: str, source: str, size: int = 800, overlap: int = 100) -> l
     return chunks
 
 
-def retrieve(query: str, docs: list[dict], top_k: int = 4) -> list[dict]:
+def retrieve_with_scores(query: str, docs: list[dict], top_k: int = 4) -> list[tuple[float, dict]]:
+    """Score and rank candidate chunks using length-normalized keyword overlap."""
     q = _tokens(query)
+    if not q or not docs:
+        return []
     scored = []
     for d in docs:
-        overlap = len(q & _tokens(d["text"]))
+        doc_tokens = _tokens(d.get("text", ""))
+        overlap = len(q & doc_tokens)
         if overlap:
-            scored.append((overlap, d))
+            norm_score = overlap / math.sqrt(max(1, len(doc_tokens)))
+            scored.append((round(norm_score, 4), d))
     scored.sort(key=lambda x: x[0], reverse=True)
-    return [d for _, d in scored[:top_k]]
+    return scored[:top_k]
+
+
+def retrieve(query: str, docs: list[dict], top_k: int = 4) -> list[dict]:
+    return [d for _, d in retrieve_with_scores(query, docs, top_k=top_k)]
