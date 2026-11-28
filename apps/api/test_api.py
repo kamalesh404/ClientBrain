@@ -168,3 +168,18 @@ def test_config_settings_defaults():
     assert settings.chat_model != ""
     assert settings.embed_model != ""
     assert isinstance(settings.billing_enabled, bool)
+
+
+def test_retrieve_with_scores_ranking_and_empty_query():
+    from app.rag import retrieve_with_scores
+
+    docs = [
+        {"text": "Parking is available behind the main entrance.", "source": "faq.txt"},
+        {"text": "We open at 9am daily and close at 9pm in Arcot.", "source": "hours.txt"},
+    ]
+    assert retrieve_with_scores("", docs) == []
+    ranked = retrieve_with_scores("Arcot open timings 9am", docs)
+    assert len(ranked) == 1
+    score, top_doc = ranked[0]
+    assert score > 0
+    assert top_doc["source"] == "hours.txt"
