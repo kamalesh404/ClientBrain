@@ -40,3 +40,28 @@ def retrieve_with_scores(query: str, docs: list[dict], top_k: int = 4) -> list[t
 
 def retrieve(query: str, docs: list[dict], top_k: int = 4) -> list[dict]:
     return [d for _, d in retrieve_with_scores(query, docs, top_k=top_k)]
+
+
+def chunk_by_sentences(text: str, source: str, max_chars: int = 800) -> list[dict]:
+    """Split text on sentence boundaries without exceeding max_chars per chunk."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
+    if not sentences:
+        return []
+    chunks: list[dict] = []
+    current = ""
+    for sent in sentences:
+        if len(sent) > max_chars:
+            if current:
+                chunks.append({"text": current, "source": source})
+                current = ""
+            chunks.extend(chunk_text(sent, source=source, size=max_chars, overlap=0))
+            continue
+        candidate = f"{current} {sent}".strip() if current else sent
+        if len(candidate) <= max_chars:
+            current = candidate
+        else:
+            chunks.append({"text": current, "source": source})
+            current = sent
+    if current:
+        chunks.append({"text": current, "source": source})
+    return chunks
