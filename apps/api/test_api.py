@@ -183,3 +183,14 @@ def test_retrieve_with_scores_ranking_and_empty_query():
     score, top_doc = ranked[0]
     assert score > 0
     assert top_doc["source"] == "hours.txt"
+
+
+def test_chunk_by_sentences_preserves_boundaries():
+    from app.rag import chunk_by_sentences
+
+    sample = "First sentence is short. Second sentence explains pricing. Third sentence covers hours."
+    chunks = chunk_by_sentences(sample, source="guide.md", max_chars=55)
+    assert len(chunks) >= 2
+    assert all(len(c["text"]) <= 55 for c in chunks)
+    assert all(c["source"] == "guide.md" for c in chunks)
+    assert chunks[0]["text"].endswith(".")
